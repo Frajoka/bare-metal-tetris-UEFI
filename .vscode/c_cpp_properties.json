@@ -1,0 +1,19 @@
+{
+    "configurations": [
+        {
+            "name": "x86_64 EFI (Linux)",
+            "compilerPath": "/usr/bin/x86_64-w64-mingw32-gcc",
+            "includePath": [
+                "${workspaceFolder}",
+                "/usr/include/efi",
+                "/usr/include/efi/x86_64"
+            ],
+            "defines": [
+                "GNU_EFI_USE_MS_ABI"
+            ],
+            "cStandard": "c11",
+            "intelliSenseMode": "windows-gcc-x64"
+        }
+    ],
+    "version": 4
+}
