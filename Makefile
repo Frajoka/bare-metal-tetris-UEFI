@@ -1,7 +1,5 @@
-
-
 INCLUDES= -I/usr/include/efi -I/usr/include/efi/x86_64
-SRCS = $(wildcard *.c)
+SRCS = $(wildcard ./src/*.c)
 TARGET = tetris/EFI/BOOT/BOOTX64.EFI
 
 all:

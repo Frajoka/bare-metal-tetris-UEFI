@@ -2,7 +2,7 @@
     "configurations": [
         {
             "name": "x86_64 EFI (Linux)",
-            "compilerPath": "/usr/bin/x86_64-w64-mingw32-gcc",
+            "compilerPath": "/usr/bin/gcc",
             "includePath": [
                 "${workspaceFolder}",
                 "/usr/include/efi",

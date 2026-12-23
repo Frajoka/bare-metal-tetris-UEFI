@@ -1,163 +1,86 @@
 # Bare-Metal Tetris for UEFI
 
-**🚧 Status:** Work in progress  
-**💻 Platform:** x86_64 UEFI  
-**🔤 Language:** C
+> 🚧 **Work in Progress** — This project is in an early planning and development stage. Features described below are planned and may change.
 
-A native, bare-metal Tetris project built to run without an operating system. It uses UEFI services for graphics and input and aims to implement the game around a configurable two-dimensional cellular-automaton board.
+## 🎮 Overview
 
-## 🎯 Project Vision
+Bare-Metal Tetris for UEFI is an educational project exploring how to build a classic game that boots and runs directly in a 64-bit UEFI environment, without an operating system. The planned implementation uses pure C and direct calls through `EFI_SYSTEM_TABLE`, without external UEFI libraries such as GNU-EFI or `efilib.h`. Graphics will use the UEFI Graphics Output Protocol (GOP) at the display's native resolution. Development builds are tested in QEMU with OVMF firmware.
 
-The project treats the Tetris board as a grid of independent cells rather than as a collection of hard-coded sprite states. Each cell should store a compact state that determines whether it is empty and, if occupied, which color or type it represents.
+## ✨ Key Features (Planned)
 
-The intended long-term representation is a packed bitmap or palette-based board, such as:
+- Compact game board storing each cell in 3 bits.
+- Event-driven main loop using UEFI `WaitForEvent`.
+- Double buffering with a Secondary Frame Buffer and nearest-neighbor scaling.
+- Modern, responsive game controls.
 
-- 3 bits per cell for up to eight palette entries
-- Packed storage across bytes instead of one byte per cell
-- A separate palette mapping compact cell values to rendering colors
-- Configurable board width and height
-- No fixed relationship between board dimensions and game logic
+## 🛣️ Development Roadmap
 
-Using palette indexes can keep the board memory-efficient and make the renderer independent from the board format. It also leaves room for additional cell states, such as locked, falling, flashing, or otherwise animated cells.
+### 1. Core Game Logic
 
-Packed data is deliberately challenging to implement in C. It requires careful bit extraction, masking, shifting, bounds checking, and cache- or structure-friendly access patterns. The final implementation will favor readable and reusable helpers over undocumented bit manipulation.
+- [ ] Build a minimal playable game loop and state model.
+- [ ] Implement a compact 10×30 board with 3-bit cells.
+- [ ] Represent tetrominoes with 4×4 bitmasks.
+- [ ] Add piece movement, collision detection, locking, and line clearing.
 
-## ⚛️ Cellular Automaton Engine
+### 2. Gameplay Mechanics
 
-The final cellular-automaton model has not been defined yet. The project is exploring a board in which every cell can be evaluated independently, allowing piece movement, locking, row clearing, and special effects to emerge from board state and update rules.
+- [ ] Add simplified SRS rotation with horizontal wall kicks and no floor kicks.
+- [ ] Implement a 7-bag piece generator.
+- [ ] Add scoring and increasing speed curves.
 
-Possible design principles include:
+### 3. Graphics and UEFI Integration
 
-- Board state stored separately from rendering
-- Independent or neighborhood-based cell updates
-- Compact cell states for color, occupancy, and future behavior
-- Clear separation between tetromino simulation and board updates
-- Configurable board dimensions and update rules
+- [ ] Render at the native resolution through GOP.
+- [ ] Add a Secondary Frame Buffer and nearest-neighbor scaling.
+- [ ] Embed the game's sprites and font.
+- [ ] Implement an event-driven `WaitForEvent` loop.
+- [ ] Add a classic Tetris-style HUD.
 
-The current implementation contains an early board update prototype. Its behavior is mainly a foundation for experimenting with the engine and will likely change significantly as the Tetris mechanics and automaton rules are defined.
+### 4. Future Ideas (Post-MVP)
 
-## 🔧 Current Implementation
+- [ ] Explore audio through the PC Speaker or MIDI.
+- [ ] Save high scores in UEFI NVRAM.
 
-- Freestanding x86_64 EFI executable
-- UEFI Graphics Output Protocol (GOP) framebuffer access
-- Configurable board width and height
-- UEFI-provided memory allocation for the board
-- Direct pixel rendering of board cells
-- Initial board update and row-clearing prototype
-- UEFI keyboard input support
+## 🧰 Build and Run
 
-## 🗂️ Repository Layout
+### Linux prerequisites
 
-```text
-.
-├── main.c                  # UEFI entry point, board, rendering, and input
-├── Makefile                # Cross-compilation and QEMU launch
-├── README.md
-└── tetris/
-    ├── EFI/BOOT/BOOTX64.EFI
-    └── NvVars
-```
+- GNU Make.
+- The `x86_64-w64-mingw32-gcc` cross-compiler.
+- EFI headers available at `/usr/include/efi` and `/usr/include/efi/x86_64`.
+- QEMU's `qemu-system-x86_64`.
+- OVMF firmware at `/usr/share/ovmf/OVMF.fd`.
 
-## 🧰 Toolchain Requirements
-
-The build is designed for Linux and requires:
-
-- GNU Make
-- x86_64 MinGW-w64 GCC
-- GNU EFI headers
-- QEMU
-- OVMF UEFI firmware
-
-Example dependencies on Debian or Ubuntu:
+On Debian or Ubuntu, the corresponding packages can be installed with:
 
 ```sh
-sudo apt install build-essential gcc-mingw-w64-x86_64 gnu-efi qemu-system-x86 ovmf
+sudo apt install build-essential gcc-mingw-w64-x86-64 gnu-efi qemu-system-x86 ovmf
 ```
 
-Package names may vary by distribution.
+### Build and launch
 
-## 🚀 Build & Launch
-
-Build and run the project in QEMU:
+The default Makefile target compiles the EFI application and then launches it in QEMU with OVMF. Run:
 
 ```sh
 make
 ```
 
-The Makefile cross-compiles `main.c` as a freestanding EFI application and writes the result to:
+For reference, the Makefile runs these commands in sequence:
 
-```text
-tetris/EFI/BOOT/BOOTX64.EFI
+```sh
+x86_64-w64-mingw32-gcc -ffreestanding -fno-stack-protector -fno-stack-check -fshort-wchar -mno-red-zone -I/usr/include/efi -I/usr/include/efi/x86_64 -DGNU_EFI_USE_MS_ABI -nostdlib -Wl,--dll -Wl,--subsystem,10 -e efi_main *.c -o tetris/EFI/BOOT/BOOTX64.EFI
+qemu-system-x86_64 -bios /usr/share/ovmf/OVMF.fd -drive format=raw,file=fat:rw:tetris
 ```
 
-It then launches QEMU with OVMF and the `tetris/` directory as a FAT-formatted EFI disk image.
+## ⚠️ Disclaimer
 
-Update the OVMF and QEMU paths in the `Makefile` if they differ on your system.
-
-## 💾 Deployment: Physical Hardware
-
-Copy the contents of `tetris/` to a FAT32-formatted USB drive. The EFI executable must remain at:
-
-```text
-EFI/BOOT/BOOTX64.EFI
-```
-
-Boot in UEFI mode and select the USB drive from the firmware boot menu.
-
-## 🛣️ Development Roadmap
-
-> [!NOTE]
-> This roadmap documents the current technical direction. The final engine, gameplay, and feature order may evolve as the project is developed.
-
-### Foundation
-
-- [x] Freestanding x86_64 UEFI entry point
-- [x] Graphics Output Protocol integration
-- [x] Configurable `Board` structure
-- [x] UEFI board-memory allocation
-- [x] Direct framebuffer renderer
-- [ ] **Board 2.0:** replace byte-per-cell storage with packed or palette-based data
-- [ ] Add safe, reusable board read/write helpers
-- [ ] Create a palette and customizable rendering system
-
-### Cellular Engine
-
-- [ ] Define the final cell state model
-- [ ] Define the board update and neighborhood rules
-- [ ] Separate static cells from active tetromino state
-- [ ] Implement deterministic and configurable tick behavior
-- [ ] Implement complete row detection and clearing
-- [ ] Define and implement specialized cell behaviors
-
-### Tetris Gameplay
-
-- [ ] Generate tetrominoes with configurable randomization
-- [ ] Add next-piece and piece-preview systems
-- [ ] Implement movement and collision detection
-- [ ] Implement rotation and wall kicks
-- [ ] Lock active pieces into the board
-- [ ] Add line scoring and level progression
-- [ ] Detect game-over conditions
-- [ ] Add pause, restart, and complete keyboard controls
-
-### Architecture
-
-- [ ] Separate board, engine, renderer, input, and game-state modules
-- [ ] Improve the update loop and timing
-- [ ] Add configuration for board dimensions and gameplay parameters
-- [ ] Add testing tools that do not affect normal gameplay
-
-## 🧠 Architecture Notes
-
-The project currently has no operating-system runtime. Memory allocation, framebuffer access, keyboard input, timing, and program entry are provided directly through UEFI.
-
-Board dimensions and cell data are kept in C structures rather than embedded in the renderer. Future work will continue to separate the board model, automaton update rules, palette, and screen presentation so the implementation can be adapted without rewriting the whole program.
+This is a non-commercial educational project and is not affiliated with The Tetris Company.
 
 ## 📚 References
 
-- [UEFI OSDev Wiki](https://wiki.osdev.org/UEFI)
-- [GNU EFI](https://sourceforge.net/projects/gnu-efi/)
+* [2009 Tetris Design Guideline](https://dn720004.ca.archive.org/0/items/2009-tetris-variant-concepts_202201/2009%20Tetris%20Design%20Guideline.pdf) (The Tetris Company) — Official specification used as a reference for core mechanics, board dimensions, Super Rotation System (SRS), 7-bag randomization, and scoring rules.
+* [Tetris Guideline — TetrisWiki](https://tetris.wiki/Tetris_Guideline) — Community documentation detailing standardized playfield rules, tetromino spawn orientations, lock delay, and modern gameplay conventions.
 
 ---
 
-*This README was created with assistance from GitHub Copilot in VS Code.*
+This README was created with AI assistance from an AI assistant using Copilot SDK in VS Code.
